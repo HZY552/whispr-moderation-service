@@ -6,6 +6,7 @@ Usage from CLI:
 Or from main.py via the 'eval_tflite' action.
 """
 
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -13,17 +14,12 @@ import cv2
 import matplotlib.pyplot as plt
 import tensorflow as tf
 
-HEALTH_LABELS = {
-    "fruits": "healthy", "vegetables": "healthy", "salads": "healthy",
-    "seafood": "healthy", "grilled_meat": "healthy", "grain_bowls": "healthy",
-    "soups": "healthy", "smoothies": "healthy",
-    "burgers": "unhealthy", "pizza": "unhealthy", "fried_food": "unhealthy",
-    "desserts": "unhealthy", "candy_sweets": "unhealthy",
-    "salty_snacks": "unhealthy", "sugary_drinks": "unhealthy",
-    "not_food": "not_food",
-}
-
-UNHEALTHY_CLASSES = {k for k, v in HEALTH_LABELS.items() if v == "unhealthy"}
+# Import the canonical health-label mapping (src/common/health_labels.py).
+try:
+    from common.health_labels import HEALTH_LABELS, UNHEALTHY_CLASSES
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from common.health_labels import HEALTH_LABELS, UNHEALTHY_CLASSES
 
 
 def load_tflite_model(model_path: str):
