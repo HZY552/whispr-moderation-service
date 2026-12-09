@@ -1,80 +1,44 @@
----
-license: apache-2.0
-tags: [image-classification, food, mobile, mobilenet, tensorflow]
-library_name: tensorflow
----
+# Whispr — Service de modération d'images (classifieur alimentaire, MobileNetV2)
 
-# MobileNetV3 Food Classifier (3-class)
+Brique de modération d'images de **Whispr**, une messagerie chiffrée de bout en bout développée en équipe à Epitech (MSc Pro, 2025 – 2026). Ce dépôt contient la chaîne complète d'un classifieur d'images léger destiné à tourner **sur l'appareil (edge)** : préparation du dataset, entraînement, export TFLite / TFJS, validation des exports et rapports.
 
-A lightweight, production-ready image classifier for food content moderation. Classifies images into healthy food, unhealthy food, or not-food (non-meal content).
+> Projet d'équipe : ce dépôt est un extrait du service `moderation-service` de Whispr, publié avec l'historique de ses contributeurs (adresses e-mail anonymisées). Dans l'historique importé de la branche `main`, **53 des 127 commits sont les miens** (Zeyu HOU).
 
-## Model Details
+## Résultat en bref
 
-- **Architecture**: MobileNetV3Small (frozen backbone) + trainable classification head
-- **Input**: 224x224 RGB images
-- **Output**: 3 classes (healthy, unhealthy, not_food)
-- **Framework**: TensorFlow/Keras
-- **Best Validation Accuracy**: 92.92%
+Passage d'EfficientNet-B0 à **MobileNetV2 (α = 0,35)** pour viser une taille de modèle compatible avec un déploiement edge :
 
-### Performance
+| | EfficientNet-B0 | MobileNetV2-0,35 | Écart |
+|---|---|---|---|
+| Accuracy (test) | 91,40 % | 84,95 % | −6,45 pts |
+| Taille du modèle | ≈ 17 MB (Keras) | **0,8 MB** (TFLite fp16) | ≈ 34× plus léger |
+| Classes | 8 | 9 (dont `Other`) | +1 classe de rejet |
 
-| Metric | Value |
-|--------|-------|
-| Accuracy | 92.92% |
-| Precision (macro) | 93.06% |
-| Recall (macro) | 93.14% |
-| F1-Score (macro) | 93.10% |
+- Classe de rejet `Other` (non-nourriture) pour éviter les prédictions très confiantes sur des entrées hors distribution : F1 = 93,6 %.
+- Dataset de 6 424 images (4 497 / 963 / 964), **fuite entre splits vérifiée par hash SHA-256 : 0**.
+- Format déployé : TFLite fp16, 356 img/s en inférence CPU, **99,69 %** d'accord de prédictions avec le modèle Keras.
+- Limites documentées dans le rapport (classe `Sandwich` sous-représentée, F1 = 70,1 %, avec les pistes pour la corriger).
 
-### Per-Class Performance
+Détails, chiffres et analyse : [`documentation/RAPPORT_ENTRAINEMENT_MOBILENETV2.md`](documentation/RAPPORT_ENTRAINEMENT_MOBILENETV2.md).
 
-| Class | Precision | Recall | F1 | Support |
-|-------|-----------|--------|----|----|
-| Healthy | 91% | 93% | 92% | 3,716 |
-| Not-Food | 92% | 90% | 91% | 3,000 |
-| Unhealthy | 95% | 94% | 95% | 2,998 |
+## Ma contribution (Zeyu HOU)
 
-## Training Configuration
+- **Modèle et entraînement** : bascule du backbone vers MobileNetV2-0,35 avec label smoothing, régularisation L2 et augmentation réglée ; entraînement en deux phases (backbone gelé puis fine-tuning) ; fusion des labels `Donut`.
+- **Données** : outillage de préparation sans fuite entre splits (nettoyage des doublons inter-classes, découpage train/val/test), téléchargement de la classe `Other` depuis Caltech-101.
+- **Export et validation** : conversion Keras → TFLite (int8 et fp16) et TFJS, script de validation des exports (accord de prédictions, taille, débit), générateurs de rapports d'entraînement et de validation, utilitaire de publication sur Hugging Face Hub.
+- **Documentation** : rapport d'entraînement (en français), guides de pipeline de bout en bout, de préparation du dataset, de balayage d'hyperparamètres et d'installation GPU (NVIDIA / CUDA et AMD / ROCm). J'ai aussi relu et corrigé de la documentation générée par IA pour la réaligner sur le code réel.
+- **Organisation du projet** : restructuration du dépôt et renommage `efficientnet_lite_gpu` → `mobilenet_v2_small`.
 
-### Stage 1: Frozen Backbone (20 epochs)
-- ImageNet-pretrained MobileNetV3Small with frozen weights
-- Classifier head: GlobalAveragePooling2D -> Dropout(0.2) -> Dense(3, softmax)
-- Optimizer: Adam (lr=1e-3)
-- Loss: Categorical Crossentropy
-- Best val accuracy: 91.56%
+## Structure
 
-### Stage 2: Fine-tuning (3 epochs)
-- Unfroze backbone, kept 52 BatchNorm layers frozen
-- Optimizer: Adam (lr=1e-5)
-- Fine-tuned for food-specific feature learning
-- Final val accuracy: 92.92%
+```
+src/mobilenet_v2_small/   entraînement, config, outils (dataset, export, validation, rapports)
+src/common/               utilitaires partagés
+scripts/                  génération de notebooks Colab
+documentation/            rapports d'entraînement, guides pipeline / dataset / GPU
+docs/                     documentation du service (inférence, export TFLite, API FastAPI)
+app_mockup_demo/          démo d'application
+dashboard/                tableau de bord des métriques du modèle
+```
 
-### Data Augmentation
-- RandomFlip (horizontal)
-- RandomRotation (0.05)
-- RandomZoom (0.1)
-
-## Dataset
-
-- Total: 9,714 validation images from Food-101
-- Healthy (3,716): Fruits, grains, salads, seafood, smoothies, soups, vegetables
-- Unhealthy (2,998): Burgers, candy, desserts, fried food, pizza, snacks, sugary drinks
-- Not-Food (3,000): General objects, street numbers, screenshots
-
-## Model Variants
-
-| Format | Size | Accuracy | Use Case |
-|--------|------|----------|----------|
-| Dynamic Range | 1.24 MB | 92.65% | Edge devices (optimal) |
-| Float16 | 1.96 MB | 92.93% | Mobile apps |
-| FP32 | 3.89 MB | 92.93% | Server/inference |
-
-## Uncertainty Analysis
-
-Confidence threshold = 0.70:
-- Certain predictions: 90.8%
-- Routed to review: 9.2%
-- Accuracy on certain: 94.33%
-
-## License
-
-Apache 2.0
+L'ancienne fiche modèle (MobileNetV3, historique du projet) est conservée dans [`docs/MODEL_CARD_MOBILENETV3_historique.md`](docs/MODEL_CARD_MOBILENETV3_historique.md).
