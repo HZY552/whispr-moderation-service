@@ -2,7 +2,7 @@
 
 Brique de modération d'images de **Whispr**, une messagerie chiffrée de bout en bout développée en équipe à Epitech (MSc Pro, 2025 – 2026). Ce dépôt contient la chaîne complète d'un classifieur d'images léger destiné à tourner **sur l'appareil (edge)** : préparation du dataset, entraînement, export TFLite / TFJS, validation des exports et rapports.
 
-> Projet d'équipe : ce dépôt est un extrait du service `moderation-service` de Whispr, publié avec l'historique de ses contributeurs (adresses e-mail anonymisées). Dans l'historique importé de la branche `main`, **53 des 127 commits sont les miens** (Zeyu HOU).
+> Projet d'équipe : ce dépôt est un extrait du service `moderation-service` de Whispr, publié avec l'historique de ses contributeurs (adresses e-mail anonymisées). Dans l'historique importé de la branche `main`, **53 des 116 commits sont les miens** (Zeyu HOU).
 
 ## Résultat en bref
 
