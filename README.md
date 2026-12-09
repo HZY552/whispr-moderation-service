@@ -11,7 +11,7 @@ Passage d'EfficientNet-B0 à **MobileNetV2 (α = 0,35)** pour viser une taille d
 | | EfficientNet-B0 | MobileNetV2-0,35 | Écart |
 |---|---|---|---|
 | Accuracy (test) | 91,40 % | 84,95 % | −6,45 pts |
-| Taille du modèle | ≈ 17 MB (Keras) | **0,8 MB** (TFLite fp16) | ≈ 34× plus léger |
+| Taille du modèle | ≈ 17 MB (Keras) | **0,5 MB** (TFLite int) / **0,8 MB** (TFLite fp16, format déployé) | ≈ 34× / ≈ 21× plus léger |
 | Classes | 8 | 9 (dont `Other`) | +1 classe de rejet |
 
 - Classe de rejet `Other` (non-nourriture) pour éviter les prédictions très confiantes sur des entrées hors distribution : F1 = 93,6 %.
